@@ -1,30 +1,27 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:ykshocamm/main.dart';
+import 'package:ykshocamm/widgets/anasayfa/sayac_karti.dart';
+
+Widget _sayac(DateTime? tarih, Duration kalan) => MaterialApp(
+      home: Scaffold(body: SayacKarti(targetDate: tarih, kalanSure: kalan)),
+    );
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Kalan süreyi gösterir', (tester) async {
+    final tarih = DateTime.now().add(const Duration(days: 65));
+    await tester.pumpWidget(_sayac(tarih, const Duration(days: 65, hours: 7)));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('2'), findsOneWidget); // ay
+    expect(find.text('5'), findsOneWidget); // gün
+    expect(find.text('7'), findsOneWidget); // saat
+  });
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
-    await tester.pump();
+  testWidgets('Tarih geçtiyse sonsuza kadar yükleniyor göstermez', (tester) async {
+    final tarih = DateTime.now().subtract(const Duration(days: 1));
+    await tester.pumpWidget(_sayac(tarih, Duration.zero));
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.text('Yeni sınav tarihi bekleniyor'), findsOneWidget);
   });
 }

@@ -7,7 +7,6 @@ import '../../theme/renkler.dart';
 import '../../theme/stiller.dart';
 import '../../utils/yardimcilar.dart';
 import '../../widgets/ortak/ortak_bilesenler.dart';
-import '../../widgets/ortak/sifre_unuttum_dialog.dart';
 
 class GirisEkrani extends StatefulWidget {
   const GirisEkrani({super.key});
@@ -37,13 +36,12 @@ class _GirisEkraniState extends State<GirisEkrani> {
   void _beniHatirlaBilgileriniGetir() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     String? kayitliEmail = prefs.getString('email');
-    String? kayitliSifre = prefs.getString('password');
+    await prefs.remove('password'); // Eski sürüm şifreyi telefonda saklıyordu
     bool? beniHatirla = prefs.getBool('remember_me');
 
     if (beniHatirla == true && kayitliEmail != null) {
       setState(() {
         _emailController.text = kayitliEmail;
-        _passwordController.text = kayitliSifre ?? "";
         _rememberMe = true;
       });
     }
@@ -73,11 +71,9 @@ class _GirisEkraniState extends State<GirisEkrani> {
         //hard diskte var mi
         if (_rememberMe) {//kayitli mi
           await prefs.setString('email', email);
-          await prefs.setString('password', sifre);
           await prefs.setBool('remember_me', true);
         } else {
           await prefs.remove('email');
-          await prefs.remove('password');
           await prefs.setBool('remember_me', false);
         }
 
@@ -147,7 +143,7 @@ class _GirisEkraniState extends State<GirisEkrani> {
 
                       gapH10,
 
-                      // ALT SEÇENEKLER (Beni Hatırla & Şifremi Unuttum)
+                      // ALT SEÇENEKLER (Beni Hatırla)
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -163,19 +159,6 @@ class _GirisEkraniState extends State<GirisEkrani> {
                               const Text("Beni Hatırla",
                                   style: TextStyle(color: mainPurple, fontWeight: FontWeight.bold, fontSize: 14)),
                             ],
-                          ),
-
-                          // Şifremi Unuttum
-                          TextButton(
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                barrierDismissible: false,
-                                builder: (context) => const SifreUnuttumDialog(),
-                              );
-                            },
-                            child: const Text("Şifremi Unuttum",
-                                style: TextStyle(color: mainPurple, fontWeight: FontWeight.bold, fontSize: 14)),
                           ),
                         ],
                       ),

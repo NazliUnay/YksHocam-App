@@ -57,20 +57,6 @@ class _KayitEkraniState extends State<KayitEkrani> {
       } else {
         showCustomSnackBar(context, "Kayıt başarısız. E-posta kullanımda olabilir.", isError: true);
       }
-
-      if (!mounted) return;
-      setState(() => _isLoading = false);
-
-      if (basarili) {
-        showCustomSnackBar(context, "Kayıt Başarılı! Giriş yapabilirsiniz.");
-        Navigator.pushReplacement(//tammaen kapat
-            context,
-            MaterialPageRoute(builder: (context) => const GirisEkrani())
-        );
-      } else {
-        // API tarafından kullanıcı mevcutsa veya hata oluşursa mesaj döner
-        showCustomSnackBar(context, "Kayıt başarısız. E-posta kullanımda olabilir.", isError: true);
-      }
     }
   }
 

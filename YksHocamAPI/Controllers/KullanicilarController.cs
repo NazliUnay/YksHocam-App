@@ -2,9 +2,8 @@ using Microsoft.AspNetCore.Mvc;
 using YksHocamAPI.Models;
 using System.Linq;
 using System;
-using HtmlAgilityPack; // NuGet'ten yüklenmelidir: dotnet add package HtmlAgilityPack
-using System.Net.Http;
-using System.Threading.Tasks;
+using System.ComponentModel.DataAnnotations;
+using YksHocamAPI.Services;
 
 namespace YksHocamAPI.Controllers
 {
@@ -12,11 +11,17 @@ namespace YksHocamAPI.Controllers
     [ApiController]
     public class KullanicilarController : ControllerBase
     {
-        private readonly YksHocamDbContext _context;
+        // Fotoğraflar herkese açık sunulduğu için yalnızca resim dosyaları kabul edilir
+        private static readonly string[] ResimUzantilari = { ".jpg", ".jpeg", ".png", ".webp" };
+        private const long EnBuyukResim = 5 * 1024 * 1024; // 5 MB
 
-        public KullanicilarController(YksHocamDbContext context)
+        private readonly YksHocamDbContext _context;
+        private readonly IConfiguration _configuration;
+
+        public KullanicilarController(YksHocamDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
         // GİRİŞ YAPMA
@@ -26,11 +31,9 @@ namespace YksHocamAPI.Controllers
             var girilenEmail = veri.Email.Trim();
             var girilenSifre = veri.Sifre.Trim();
 
-            // ToList() SİLİNDİ. Sorgu doğrudan veritabanında çalışır (Hızlıdır).
-            var user = _context.Kullanicilar
-                .FirstOrDefault(x => x.Email == girilenEmail && x.Sifre == girilenSifre);
+            var user = _context.Kullanicilar.FirstOrDefault(x => x.Email == girilenEmail);
 
-            if (user != null)
+            if (user != null && SifreServisi.Dogrula(user.Sifre, girilenSifre))
             {
                 return Ok(new
                 {
@@ -46,60 +49,32 @@ namespace YksHocamAPI.Controllers
         }
         // KAYIT OLMA
         [HttpPost("Ekle")]
-        public IActionResult Ekle([FromBody] Kullanicilar yeniKullanici)
+        public IActionResult Ekle([FromBody] KayitModel veri)
         {
-            var mevcutKullanici = _context.Kullanicilar.FirstOrDefault(x => x.Email == yeniKullanici.Email);
-            if (mevcutKullanici != null)
+            var email = veri.Email.Trim();
+            if (_context.Kullanicilar.Any(x => x.Email == email))
             {
                 return BadRequest(new { message = "Bu email adresi zaten kayıtlı." });
             }
 
-            yeniKullanici.KayitTarihi = DateTime.Now;
+            var yeniKullanici = new Kullanicilar
+            {
+                AdSoyad = veri.AdSoyad.Trim(),
+                Email = email,
+                Sifre = SifreServisi.Ozetle(veri.Sifre.Trim()),
+                Alan = veri.Alan,
+                KayitTarihi = DateTime.Now
+            };
             _context.Kullanicilar.Add(yeniKullanici);
             _context.SaveChanges();
             return Ok(new { message = "Kayıt Başarılı", id = yeniKullanici.KullaniciId });
         }
 
-        // ŞİFRE SIFIRLAMA
-        [HttpPost("SifreSifirla")]
-        public IActionResult SifreSifirla([FromBody] SifreSifirlaModel veri)
-        {
-            if (string.IsNullOrEmpty(veri.Email))
-                return BadRequest(new { message = "Email alanı boş olamaz." });
-
-            string arananEmail = veri.Email.Trim();
-
-            var kullanici = _context.Kullanicilar
-                .ToList()
-                .FirstOrDefault(x => x.Email.ToLower() == arananEmail.ToLower());
-
-            if (kullanici != null)
-            {
-                return Ok(new { message = "Sifirlama baglantisi gonderildi", durum = true });
-            }
-            return NotFound(new { message = "Bu email adresine ait kayit bulunamadi", durum = false });
-        }
-        // SINAV TARİHİ (Sabit ve Güvenli Veri)
+        // SINAV TARİHİ (appsettings.json içindeki "SinavTarihi")
         [HttpGet("CanliSinavTarihi")]
         public IActionResult GetCanliSinavTarihi()
         {
-            try
-            {
-                // Hedef Sınav Tarihi: 20 Haziran 2026, Saat 10:15
-                var sinavTarihi = new DateTime(2026, 6, 20, 10, 15, 0);
-
-                return Ok(new
-                {
-                    tarih = sinavTarihi,
-                    durum = "Güncel",
-                    mesaj = "2026 YKS Geri Sayım Başladı"
-                });
-            }
-            catch (Exception ex)
-            {
-                // Hata durumunda bile uygulamanın çökmemesi için yedek tarih döndürülür
-                return Ok(new { tarih = new DateTime(2026, 6, 20, 10, 15, 0), durum = "Yedek" });
-            }
+            return Ok(new { tarih = _configuration.GetValue<DateTime>("SinavTarihi") });
         }
 
         // PROFİL GÜNCELLEME
@@ -118,11 +93,17 @@ namespace YksHocamAPI.Controllers
             // Fotoğraf gelmişse işle
             if (ProfilFoto != null && ProfilFoto.Length > 0)
             {
+                var uzanti = Path.GetExtension(ProfilFoto.FileName).ToLowerInvariant();
+                if (!ResimUzantilari.Contains(uzanti) || ProfilFoto.Length > EnBuyukResim)
+                {
+                    return BadRequest(new { message = "Fotoğraf JPG, PNG veya WEBP olmalı ve 5 MB'ı geçmemeli." });
+                }
+
                 // Dosyayı sunucuya kaydetmek için bir yol oluştur (Örn: wwwroot/uploads)
                 var path = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/uploads");
                 if (!Directory.Exists(path)) Directory.CreateDirectory(path);
 
-                var dosyaAdi = Guid.NewGuid().ToString() + Path.GetExtension(ProfilFoto.FileName);
+                var dosyaAdi = Guid.NewGuid().ToString() + uzanti;
                 var tamYol = Path.Combine(path, dosyaAdi);
 
                 using (var stream = new FileStream(tamYol, FileMode.Create))
@@ -177,9 +158,19 @@ namespace YksHocamAPI.Controllers
         public string Sifre { get; set; } = "";
     }
 
-    public class SifreSifirlaModel
+    public class KayitModel
     {
+        [Required, StringLength(100)]
+        public string AdSoyad { get; set; } = "";
+
+        [Required, EmailAddress, StringLength(100)]
         public string Email { get; set; } = "";
+
+        [Required, StringLength(128, MinimumLength = 6)]
+        public string Sifre { get; set; } = "";
+
+        [StringLength(50)]
+        public string? Alan { get; set; }
     }
 
     public class ProfilGuncelleModel

@@ -15,10 +15,11 @@ namespace YksHocamAPI.Services
         // Bayraklar: Aynı gün içinde tekrar mesaj atmasın diye
         private bool _sabahAtildi = false;
         private bool _aksamAtildi = false;
-        private readonly DateTime _yksTarihi = new DateTime(2026, 6, 15);
+        private readonly DateTime _yksTarihi;
 
-        public GunlukBildirimService(IServiceScopeFactory scopeFactory)
+        public GunlukBildirimService(IServiceScopeFactory scopeFactory, IConfiguration configuration)
         {
+            _yksTarihi = configuration.GetValue<DateTime>("SinavTarihi");
             _scopeFactory = scopeFactory;
         }
 
@@ -32,8 +33,13 @@ namespace YksHocamAPI.Services
                 if (simdi.Hour == 8  && !_sabahAtildi)
                 {
                     // Kalan günü hesapla
-                    var kalanGun = (_yksTarihi - simdi).Days;
-                    string mesaj = $"Günaydın! ☀️ Sınava {kalanGun} gün kaldı. Bugünün planı hazır mı?";
+                    var kalanGun = (_yksTarihi.Date - simdi.Date).Days;
+                    string mesaj = kalanGun switch
+                    {
+                        > 0 => $"Günaydın! ☀️ Sınava {kalanGun} gün kaldı. Bugünün planı hazır mı?",
+                        0 => "Günaydın! ☀️ Bugün sınav günü. Başarılar!",
+                        _ => "Günaydın! ☀️ Bugünün planı hazır mı?"
+                    };
                     
                     await TopluBildirimGonder(mesaj);
                     _sabahAtildi = true; 
@@ -63,7 +69,7 @@ namespace YksHocamAPI.Services
             }
         }
 
-        // Yardımcı Fonksiyon: SQL Prosedürünü Çağırır
+        // Yardımcı Fonksiyon: Her kullanıcıya aynı bildirimi ekler
         private async Task TopluBildirimGonder(string mesaj)
         {
             try
@@ -71,8 +77,15 @@ namespace YksHocamAPI.Services
                 using (var scope = _scopeFactory.CreateScope())
                 {
                     var context = scope.ServiceProvider.GetRequiredService<YksHocamDbContext>();
-                    // SQL'deki sp_TopluBildirimEkle prosedürünü çağırır
-                    await context.Database.ExecuteSqlRawAsync("EXEC sp_TopluBildirimEkle {0}", mesaj);
+                    var kullanicilar = await context.Kullanicilar.Select(x => x.KullaniciId).ToListAsync();
+                    context.Bildirimlers.AddRange(kullanicilar.Select(id => new Bildirimler
+                    {
+                        KullaniciId = id,
+                        Mesaj = mesaj,
+                        Tarih = DateTime.Now,
+                        OkunduMu = false
+                    }));
+                    await context.SaveChangesAsync();
                 }
             }
             catch (Exception ex)

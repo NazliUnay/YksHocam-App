@@ -41,10 +41,18 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles(); // Profil fotoğrafları: wwwroot/uploads
 app.UseAuthorization();
 
 // Controller'ları eşleştir
 app.MapControllers(); 
+
+// Eski sürümden kalan düz metin şifreleri özete çevir
+using (var scope = app.Services.CreateScope())
+{
+    var sayi = SifreServisi.EskiSifreleriOzetle(scope.ServiceProvider.GetRequiredService<YksHocamDbContext>());
+    if (sayi > 0) app.Logger.LogInformation("{Sayi} düz metin şifre özete çevrildi", sayi);
+}
 
 // Uygulamayı başlat
 app.Run();

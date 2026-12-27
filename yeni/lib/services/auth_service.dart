@@ -42,14 +42,6 @@ class AuthService extends BaseService {
     return response != null && response.statusCode == 200;
   }
 
-  // Şifre Sıfırlama
-  Future<bool> sifremiUnuttum(String email) async {
-    final response = await postRequest('Kullanicilar/SifreSifirla', {
-      "Email": email.trim()
-    });
-    return response != null && response.statusCode == 200;
-  }
-
   // Profil Güncelleme (Multipart özel bir durumdur)
   Future<bool> profilGuncelle(int userId, String adSoyad, String email, String alan, File? resimDosyasi) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}/Kullanicilar/Guncelle/$userId');

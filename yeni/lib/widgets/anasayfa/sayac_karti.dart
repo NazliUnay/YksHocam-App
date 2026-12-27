@@ -38,19 +38,24 @@ class SayacKarti extends StatelessWidget {
           ),
           gapH20, // theme/stiller.dart
 
-          // build metodu içinde Row kısmını şu şekilde güncelleyebilirsiniz:
-          targetDate == null || kalanSure == Duration.zero
-              ? const CircularProgressIndicator(color: Colors.white)
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildTimeItem(ay, "Ay"),
-                    _buildTimeItem(gun, "Gün"),
-                    _buildTimeItem(saat, "Saat"),
-                    _buildTimeItem(dakika, "Dakika"),
-                    _buildTimeItem(saniye, "Saniye"),
-                  ],
-                ),
+          if (targetDate != null && !targetDate!.isAfter(DateTime.now()))
+            const Text(
+              "Yeni sınav tarihi bekleniyor",
+              style: TextStyle(color: Colors.white),
+            )
+          else if (targetDate == null || kalanSure == Duration.zero)
+            const CircularProgressIndicator(color: Colors.white)
+          else
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildTimeItem(ay, "Ay"),
+                _buildTimeItem(gun, "Gün"),
+                _buildTimeItem(saat, "Saat"),
+                _buildTimeItem(dakika, "Dakika"),
+                _buildTimeItem(saniye, "Saniye"),
+              ],
+            ),
         ],
       ),
     );

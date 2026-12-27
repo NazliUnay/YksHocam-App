@@ -39,9 +39,6 @@ public partial class YksHocamDbContext : DbContext
 
     public virtual DbSet<Kullanicilar> Kullanicilar { get; set; }
 
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
-        => optionsBuilder.UseSqlServer("Server=NAZLI\\SQLEXPRESS;Database=YksHocamDB;Trusted_Connection=True;TrustServerCertificate=True;");
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AliskanlikGunleri>(entity =>

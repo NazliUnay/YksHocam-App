@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ykshocamm/theme/renkler.dart';
+import '../../services/api_config.dart';
 class AnaSayfaHeader extends StatefulWidget {
   final String adSoyad;
   final String? profilFotoUrl;
@@ -21,7 +22,7 @@ class AnaSayfaHeader extends StatefulWidget {
 }
 
 class _AnaSayfaHeaderState extends State<AnaSayfaHeader> {
-  final String baseUrl = "http://10.0.2.2:5094";
+  final String baseUrl = ApiConfig.sunucuUrl;
 
   ImageProvider? _profilResmi;
 

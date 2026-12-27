@@ -12,6 +12,7 @@ import '../../utils/yardimcilar.dart';
 import '../../widgets/profil/profil_header.dart';
 import '../../widgets/profil/profil_isim_satiri.dart';
 import '../../widgets/profil/profil_istatistik_karti.dart';
+import '../../services/api_config.dart';
 
 class ProfilSayfasi extends StatefulWidget {
   const ProfilSayfasi({super.key});
@@ -34,7 +35,7 @@ class _ProfilSayfasiState extends State<ProfilSayfasi> {
   double _yerelTytNet = 0.0;
   double _yerelAytNet = 0.0;
 
-  final String _baseServerUrl = "http://10.0.2.2:5094";
+  final String _baseServerUrl = ApiConfig.sunucuUrl;
 
   @override
   void initState() {

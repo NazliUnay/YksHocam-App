@@ -1,9 +1,9 @@
 class ApiConfig {
-  static const String _localIp = "192.168.1.64"; // Kendi yerel IP
-  static const String _emulatorIp = "10.0.2.2";
+  // Android emülatörü, bilgisayarın localhost'una 10.0.2.2 adresinden ulaşır.
+  // Gerçek telefonda buraya bilgisayarın yerel ağ adresi yazılır.
+  static const String sunucuUrl = "http://10.0.2.2:5094";
 
-  // Uygulamanın hangi IP'yi kullanacağını buradan seçebilirsin
-  static const String baseUrl = "http://$_emulatorIp:5094/api";
+  static const String baseUrl = "$sunucuUrl/api";
 
   static const Map<String, String> headers = {
     "Content-Type": "application/json",

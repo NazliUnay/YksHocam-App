@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../../theme/renkler.dart';
+import '../../services/api_config.dart';
 
 class ProfilResmiBolumu extends StatelessWidget {
   final File? secilenDosya;      // Yeni seçilen yerel dosya
@@ -28,7 +29,7 @@ class ProfilResmiBolumu extends StatelessWidget {
         profilFotoUrl != "default" &&
         profilFotoUrl!.isNotEmpty) {
 
-      const String baseServerUrl = "http://10.0.2.2:5094";
+      const String baseServerUrl = ApiConfig.sunucuUrl;
       return NetworkImage("$baseServerUrl$profilFotoUrl");
     }
 
